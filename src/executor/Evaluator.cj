@@ -138,10 +138,30 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: UnaryExpr): Value {
-        throw Lab1TodoException("Unary Expression Evaluation Not Implemented")
+        let right = expr.right.traverse(this)
+        try {
+            match (expr.oper.kind){
+                case TokenKind.SUB => match (right){
+                    case VInteger(a) => Value.from(-a)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.NEG_TYPE_MISMATCH,
+                        "cannot neg right = ${right}", expr)
+                }
+                case TokenKind.NOT => match(right){
+                    case VInteger(a) => Value.from(!a)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.NOT_TYPE_MISMATCH,
+                        "cannot neg right = ${right}", expr)
+                }
+                case _ => throw Lab1TodoException("Unimplemented Unary Operator `${expr.oper.kind}`")
+            }
+        } catch (e:Lab1TodoException){
+            throw Lab1TodoException("Unary Expression Evaluation Not Implemented")
+        }
+        //??
     }
 
     public open override func visit(par: ParenExpr): Value {
+        let expr = par.parenthesizedExpr
+        return expr.traverse(this)
         throw Lab1TodoException("Parenthesized Expression Evaluation Not Implemented")
     }
 
