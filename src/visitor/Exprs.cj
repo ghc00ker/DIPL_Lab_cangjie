@@ -32,7 +32,7 @@ public class BinaryExpr <: Expr {
     private var left_: Node
     private var oper_: Token
     private var right_: Node
-
+    // 静态初始化
     public init() {
         this(NodeId(), Expr(), Token(), Expr())
     }

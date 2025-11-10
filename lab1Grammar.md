@@ -131,7 +131,6 @@ loopExpression
     : whileExpression
     ;
 
-
 whileExpression
     : WHILE NL* LPAREN NL* expression NL* RPAREN NL* block
     ;

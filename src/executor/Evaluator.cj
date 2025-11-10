@@ -43,6 +43,89 @@ public open class Evaluator <: Visitor<Value> {
                     case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.ADD_TYPE_MISMATCH,
                         "cannot add left = ${left}, right = ${right}", expr)
                 }
+                case TokenKind.SUB => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a - b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.SUB_TYPE_MISMATCH,
+                        "cannot sub left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.MUL => match ((left, right)) {
+                    // 匹配模式获取ab
+                    case (VInteger(a), VInteger(b)) => Value.from(a * b)
+                    case (VInteger(a), VString(b)) => Value.from(b * a)
+                    case (VString(b), VInteger(a)) => Value.from(b * a)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.MUL_TYPE_MISMATCH,
+                        "cannot mul left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.DIV => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a / b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.DIV_TYPE_MISMATCH,
+                        "cannot div left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.MOD => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a % b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.MOD_TYPE_MISMATCH,
+                        "cannot mod left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.EXP => match ((left, right)) {
+                    // where 判定
+                    case (VInteger(a), VInteger(b)) where b >= 0 => Value.from(a ** UInt64(b))
+                    case (VInteger(a), VInteger(b)) => throw CjcjRuntimeErrorWithLocation(ErrorCode.EXP_NEGATIVE_POWER,
+                        "b < 0", expr)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.EXP_TYPE_MISMATCH,
+                        "cannot exp left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.LT => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a < b)
+                    case (VString(a), VString(b)) => Value.from(a < b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.CMP_TYPE_MISMATCH,
+                        "cannot lt left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.LE => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a <= b)
+                    case (VString(a), VString(b)) => Value.from(a <= b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.CMP_TYPE_MISMATCH,
+                        "cannot le left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.GT => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a > b)
+                    case (VString(a), VString(b)) => Value.from(a > b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.CMP_TYPE_MISMATCH,
+                        "cannot gt left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.GE => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a >= b)
+                    case (VString(a), VString(b)) => Value.from(a >= b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.CMP_TYPE_MISMATCH,
+                        "cannot ge left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.EQUAL => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a == b)
+                    case (VString(a), VString(b)) => Value.from(a == b)
+                    case (VBoolean(a), VBoolean(b)) => Value.from(a == b)
+                    case (VUnit, VUnit) => Value.from(true)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.EQ_TYPE_MISMATCH,
+                        "cannot eq left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.NOTEQ => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) => Value.from(a != b)
+                    case (VString(a), VString(b)) => Value.from(a != b)
+                    case (VBoolean(a), VBoolean(b)) => Value.from(a != b)
+                    case (VUnit, VUnit) => Value.from(false)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.NEQ_TYPE_MISMATCH,
+                        "cannot neq left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.AND => match ((left, right)) {
+                    case (VBoolean(a), _) where a == false => Value.from(false)
+                    case (VBoolean(a), VBoolean(b)) => Value.from(a && b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.AND_TYPE_MISMATCH,
+                        "cannot and left = ${left}, right = ${right}", expr)
+                }
+                case TokenKind.OR => match ((left, right)) {
+                    case (VBoolean(a), _) where a == true => Value.from(true)
+                    case (VBoolean(a), VBoolean(b)) => Value.from(a || b)
+                    case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.OR_TYPE_MISMATCH,
+                        "cannot or left = ${left}, right = ${right}", expr)
+                }
                 case _ => throw Lab1TodoException("Unimplemented Binary Operator `${expr.oper.kind}`")
             }
         } catch (e: OverflowException) {
