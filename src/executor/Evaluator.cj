@@ -24,7 +24,8 @@ public open class Evaluator <: Visitor<Value> {
     // You might need to add some member variables to do this.
     //
     // private let context = ...
-
+    private var scope_ = Environment<String, (TokenKind, TokenKind, ?Value)>() // keyword, type, value
+    
     public open override func visit(_: Program): Value {
         println("enter program")
         throw UnsupportedException("Unimplemented method for Visitor : Program")
@@ -188,9 +189,13 @@ public open class Evaluator <: Visitor<Value> {
 
     public open override func visit(block: Block): Value {
         println("enter block")
+        scope_ = Environment<String, (TokenKind, TokenKind, ?Value)>(scope_)
         var ret = Value.VUnit
         for (stmt in block.nodes.iterator()) {
             ret = stmt.traverse(this)
+        }
+        if (let Some(parent) <- scope_.enclosing) {
+            scope_ = parent
         }
         return ret
     }
@@ -240,7 +245,56 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(decl: VarDecl): Value {
-        throw Lab1TodoException("Variable Declaration Evaluation Not Implemented")
+        let identifier = decl.identifier.value
+        let keyword = decl.keyword.kind
+        let declType: TokenKind
+        let value: Value
+        let tupleValue: (TokenKind, TokenKind, ?Value)
+        if (scope_.getLocal(identifier).isSome()){
+            throw CjcjRuntimeErrorWithLocation(ErrorCode.DUPLICATED_DEF,
+            "Multiple define of value ${identifier}", decl)
+        }
+        if (let Some(inittype) <- decl.declType){
+            // 有初始化的T
+            declType = inittype.typeName.kind
+            if (let Some(initExpr) <- decl.initializer) {
+                // 有初始值
+                value = initExpr.traverse(this)
+                let valueType = match (value){
+                    case VInteger(a) => TokenKind.INT64
+                    case VString(a) => TokenKind.STRING_LITERAL
+                    case VBoolean(a) => TokenKind.BOOLEAN
+                    case VUnit => TokenKind.UNIT
+                }
+                if (valueType != declType){
+                    throw CjcjRuntimeErrorWithLocation(ErrorCode.DEF_TYPE_MISMATCH,
+                    "declare kind ${declType} cannot match with init kind ${valueType}", decl)
+                } else {
+                    tupleValue = (keyword, valueType, value)
+                }
+            } else {
+                tupleValue = (keyword, declType, None)
+            }
+        } else {
+            // 无初始化的T
+            if (let Some(initExpr) <- decl.initializer) {
+                // 有初始值
+                value = initExpr.traverse(this)
+                let valueType = match (value){
+                    case VInteger(a) => TokenKind.INT64
+                    case VString(a) => TokenKind.STRING_LITERAL
+                    case VBoolean(a) => TokenKind.BOOLEAN
+                    case VUnit => TokenKind.UNIT
+                }
+                tupleValue = (keyword, valueType, value)
+            } else {
+                // ??既没有初始化类型，也没有初始值应该报错
+                throw Lab1TodoException("既没有初始化类型，也没有初始值应该报错")
+            }
+        }
+        scope_.declare(identifier, tupleValue)
+        return VUnit
+        // throw Lab1TodoException("Variable Declaration Evaluation Not Implemented") 
     }
 
     public open override func visit(_: FuncParam): Value {

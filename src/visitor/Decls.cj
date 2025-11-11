@@ -112,6 +112,7 @@ public open class VarDecl <: Decl {
     public init() {
         this(NodeId(), Token(), Token())
     }
+    
 
     public init(id: NodeId, keyword: Token, identifier: Token) {
         this(id, keyword, identifier, None)
