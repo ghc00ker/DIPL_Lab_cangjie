@@ -24,15 +24,16 @@ public open class Evaluator <: Visitor<Value> {
     // You might need to add some member variables to do this.
     //
     // private let context = ...
-    // private let static_scope = ...
 
     public open override func visit(_: Program): Value {
+        println("enter program")
         throw UnsupportedException("Unimplemented method for Visitor : Program")
     }
 
     // This is just an example of how to implement the visit method for BinaryExpr.
     // You may need to modify, split, or completely rewrite it depending on your design.
     public open override func visit(expr: BinaryExpr): Value {
+        println("enter binary")
         let left = expr.left.traverse(this)
         let right = expr.right.traverse(this)
         try {
@@ -138,6 +139,7 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: UnaryExpr): Value {
+        println("enter unary")
         let right = expr.right.traverse(this)
         try {
             match (expr.oper.kind){
@@ -160,12 +162,14 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(par: ParenExpr): Value {
+        println("enter paren")
         let expr = par.parenthesizedExpr
         return expr.traverse(this)
         throw Lab1TodoException("Parenthesized Expression Evaluation Not Implemented")
     }
 
     public open override func visit(lit: LitConstExpr): Value {
+        println("enter litconst")
         match (lit.literal.kind) {
             case TokenKind.INTEGER_LITERAL => Value.from(Int64.parse(lit.literal.value))
             case TokenKind.BOOL_LITERAL => Value.from(Bool.parse(lit.literal.value))
@@ -174,6 +178,7 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: AssignExpr): Value {
+
         throw Lab1TodoException("Assignment Expression Evaluation Not Implemented")
     }
 
@@ -182,6 +187,7 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(block: Block): Value {
+        println("enter block")
         var ret = Value.VUnit
         for (stmt in block.nodes.iterator()) {
             ret = stmt.traverse(this)
@@ -190,6 +196,7 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: IfExpr): Value {
+        println("enter if")
         let condition = expr.condition.traverse(this)
         // let ifBlock = expr.ifBlock.traverse(this)
         // let elseBranch = expr.elseBranch.traverse(this)
@@ -206,6 +213,7 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: WhileExpr): Value {
+        println("enter while")
         let condition = expr.condition.traverse(this)
         while (match (condition) {
             case VBoolean(true) => true
