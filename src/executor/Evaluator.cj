@@ -168,6 +168,7 @@ public open class Evaluator <: Visitor<Value> {
     public open override func visit(lit: LitConstExpr): Value {
         match (lit.literal.kind) {
             case TokenKind.INTEGER_LITERAL => Value.from(Int64.parse(lit.literal.value))
+            case TokenKind.BOOL_LITERAL => Value.from(Bool.parse(lit.literal.value))
             case _ => throw Lab1TodoException("There are more literal types to implement")
         }
     }
@@ -189,7 +190,19 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: IfExpr): Value {
-        throw Lab1TodoException("If Expression Evaluation Not Implemented")
+        let condition = expr.condition.traverse(this)
+        // let ifBlock = expr.ifBlock.traverse(this)
+        // let elseBranch = expr.elseBranch.traverse(this)
+        try {
+            match (condition){
+                case VBoolean(true) => expr.ifBlock.traverse(this); Value.VUnit
+                case VBoolean(false) => expr.elseBranch.traverse(this)
+                case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.IF_TYPE_MISMATCH,
+                        "${condition} is not a boolean", expr)
+            }
+        } catch (e:Lab1TodoException){
+            throw Lab1TodoException("If Expression Evaluation Not Implemented")
+        }
     }
 
     public open override func visit(expr: WhileExpr): Value {
