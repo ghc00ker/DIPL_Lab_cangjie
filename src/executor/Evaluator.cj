@@ -170,11 +170,14 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(lit: LitConstExpr): Value {
-        // println("enter litconst")
+        println("enter litconst")
         match (lit.literal.kind) {
             case TokenKind.INTEGER_LITERAL => Value.from(Int64.parse(lit.literal.value))
             case TokenKind.BOOL_LITERAL => Value.from(Bool.parse(lit.literal.value))
-            case _ => throw Lab1TodoException("There are more literal types to implement")
+            case TokenKind.STRING_LITERAL => Value.from(lit.literal.value)
+            case TokenKind.UNIT_LITERAL => Value.VUnit
+            // bug1: unit -> unit_literal
+            case _ => throw Lab1TodoException("There are more literal types to implement: ${lit.literal.kind}")
         }
     }
 
@@ -209,6 +212,7 @@ public open class Evaluator <: Visitor<Value> {
                 }
                 newValue = (leftValue[0], leftValue[1], newValueInline)
                 scope_.set(nameLeft, newValue)
+                println("${nameLeft} = ${newValue[2]}")
                 return VUnit
             }
         } else {
@@ -236,7 +240,7 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(block: Block): Value {
-        // println("enter block")
+        println("enter block")
         scope_ = Environment<String, (TokenKind, TokenKind, ?Value)>(scope_)
         var ret = Value.VUnit
         for (stmt in block.nodes.iterator()) {
@@ -245,24 +249,22 @@ public open class Evaluator <: Visitor<Value> {
         if (let Some(parent) <- scope_.enclosing) {
             scope_ = parent
         }
+        print("block last return: ");println(ret);
         return ret
     }
 
     public open override func visit(expr: IfExpr): Value {
-        println("enter if")
+        // println("enter if")
         let condition = expr.condition.traverse(this)
         // let ifBlock = expr.ifBlock.traverse(this)
         // let elseBranch = expr.elseBranch.traverse(this)
-        try {
-            match (condition){
-                case VBoolean(true) => expr.ifBlock.traverse(this); Value.VUnit
-                case VBoolean(false) => expr.elseBranch.traverse(this)
-                case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.IF_TYPE_MISMATCH,
-                        "${condition} is not a boolean", expr)
-            }
-        } catch (e:Lab1TodoException){
-            throw Lab1TodoException("If Expression Evaluation Not Implemented")
+
+        match (condition){
+            case VBoolean(true) => println("enter true branch"); return expr.ifBlock.traverse(this)
+            case VBoolean(false) => println("enter false branch"); return expr.elseBranch.traverse(this)
+            case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.IF_TYPE_MISMATCH,"${condition} is not a boolean", expr)
         }
+
     }
 
     public open override func visit(expr: WhileExpr): Value {

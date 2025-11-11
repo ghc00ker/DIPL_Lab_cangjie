@@ -47,7 +47,7 @@ public class Environment<K, V> where K <: Hashable & Equatable<K> & ToString {
         if (getGlobal(key).isNone()){
             throw Exception("Key ${key} not fund in the environment")
         }
-        elements_.replace(key, value)
+        elements_[key] = value
     }
 
     public mut prop enclosing: ?Environment<K, V> {
