@@ -248,8 +248,8 @@ public open class Evaluator <: Visitor<Value> {
         }
         if (let Some(parent) <- scope_.enclosing) {
             scope_ = parent
+            println("exit scope")
         }
-        print("block last return: ");println(ret);
         return ret
     }
 
@@ -269,14 +269,13 @@ public open class Evaluator <: Visitor<Value> {
 
     public open override func visit(expr: WhileExpr): Value {
         println("enter while")
-        let condition = expr.condition.traverse(this)
-        while (match (condition) {
-            case VBoolean(true) => true
-            case VBoolean(false) => false
-            case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.WHILE_TYPE_MISMATCH,
-                    "${condition} is not a boolean", expr)
-        }){
-            expr.block.traverse(this)
+        while (true){
+            match (expr.condition.traverse(this)) {
+            case VBoolean(true) => expr.block.traverse(this)
+            case VBoolean(false) => break
+            case c => throw CjcjRuntimeErrorWithLocation(ErrorCode.WHILE_TYPE_MISMATCH,
+                    "${c} is not a boolean", expr)
+            }
         }
         return VUnit
         // throw Lab1TodoException("While Expression Evaluation Not Implemented")

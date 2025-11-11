@@ -46,8 +46,15 @@ public class Environment<K, V> where K <: Hashable & Equatable<K> & ToString {
     public func set(key: K, value: V): Unit {
         if (getGlobal(key).isNone()){
             throw Exception("Key ${key} not fund in the environment")
+        } else {
+            if (this.elements_.contains(key)){
+                this.elements_[key] = value
+            } else {
+                if (let Some(env) <- this.enclosing_){
+                    env.set(key, value)
+                }
+            }
         }
-        elements_[key] = value
     }
 
     public mut prop enclosing: ?Environment<K, V> {
