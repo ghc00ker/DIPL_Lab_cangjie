@@ -34,7 +34,7 @@ public open class Evaluator <: Visitor<Value> {
     // This is just an example of how to implement the visit method for BinaryExpr.
     // You may need to modify, split, or completely rewrite it depending on your design.
     public open override func visit(expr: BinaryExpr): Value {
-        println("enter binary")
+        // println("enter binary")
         let left = expr.left.traverse(this)
         let right = expr.right.traverse(this)
         try {
@@ -140,7 +140,7 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: UnaryExpr): Value {
-        println("enter unary")
+        // println("enter unary")
         let right = expr.right.traverse(this)
         try {
             match (expr.oper.kind){
@@ -163,14 +163,14 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(par: ParenExpr): Value {
-        println("enter paren")
+        // println("enter paren")
         let expr = par.parenthesizedExpr
         return expr.traverse(this)
-        throw Lab1TodoException("Parenthesized Expression Evaluation Not Implemented")
+        // throw Lab1TodoException("Parenthesized Expression Evaluation Not Implemented")
     }
 
     public open override func visit(lit: LitConstExpr): Value {
-        println("enter litconst")
+        // println("enter litconst")
         match (lit.literal.kind) {
             case TokenKind.INTEGER_LITERAL => Value.from(Int64.parse(lit.literal.value))
             case TokenKind.BOOL_LITERAL => Value.from(Bool.parse(lit.literal.value))
@@ -179,16 +179,64 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: AssignExpr): Value {
-
+        // println("visit assign")
+        let nameLeft: String
+        let valueRight: Value
+        match (expr.left){
+            case refExpr: RefExpr => 
+                nameLeft = refExpr.identifier.value
+            case _ => throw Lab1TodoException("assign expr's left is not a refexpr")
+        }
+        let right = expr.right.traverse(this)
+        if (let Some(leftValue) <- scope_.getGlobal(nameLeft)){
+            if (leftValue[0] == TokenKind.LET && leftValue[2].isNone()){
+                throw CjcjRuntimeErrorWithLocation(ErrorCode.ASSGIN_IMMUT_VAR, "assign left ${nameLeft} is immutable", expr)
+            } else {
+                // match (expr.right){
+                //     case litConstExpr: LitConstExpr => va
+                //     case refExpr: RefExpr =>
+                //     case _ => throw Lab1TodoException("right value of assignexpr not implemented")
+                // }
+                valueRight = expr.right.traverse(this)
+                let newValue: (TokenKind, TokenKind, ?Value)
+                var newValueInline: ?Value = None
+                match (valueRight){
+                    case VInteger(a) where leftValue[1] == TokenKind.INT64 => newValueInline = Value.from(a)
+                    case VString(a) where leftValue[1] == TokenKind.STRING_LITERAL => newValueInline = Value.from(a)
+                    case VBoolean(a) where leftValue[1] == TokenKind.BOOLEAN => newValueInline = Value.from(a)
+                    case VUnit where leftValue[1] == TokenKind.UNIT => newValueInline = VUnit
+                    case _ => CjcjRuntimeErrorWithLocation(ErrorCode.ASSIGN_TYPE_MISMATCH, "assign left ${nameLeft} not match right ${right}", expr)
+                }
+                newValue = (leftValue[0], leftValue[1], newValueInline)
+                scope_.set(nameLeft, newValue)
+                return VUnit
+            }
+        } else {
+            throw CjcjRuntimeErrorWithLocation(ErrorCode.UNDEFINED_VAR, "assign left ${nameLeft} is not defined", expr)
+        }
+        // let leftName = left.
         throw Lab1TodoException("Assignment Expression Evaluation Not Implemented")
     }
 
     public open override func visit(ref: RefExpr): Value {
+        // println("visit ref")
+        let name = ref.identifier.value
+        let ret: (TokenKind, TokenKind, ?Value)
+        if (let Some(opRet) <- scope_.getGlobal(name)){
+            ret = opRet
+            if (let Some(opValue) <- ret[2]){
+                return opValue
+            } else {
+                throw CjcjRuntimeErrorWithLocation(ErrorCode.UNINITIALIZED_VAR, "cannot ref ${name}because it is not initialized", ref)
+            }
+        } else {
+                throw CjcjRuntimeErrorWithLocation(ErrorCode.UNDEFINED_VAR, "cannot ref ${name}because it is not defined", ref)
+        }
         throw Lab1TodoException("Reference Expression Evaluation Not Implemented")
     }
 
     public open override func visit(block: Block): Value {
-        println("enter block")
+        // println("enter block")
         scope_ = Environment<String, (TokenKind, TokenKind, ?Value)>(scope_)
         var ret = Value.VUnit
         for (stmt in block.nodes.iterator()) {
@@ -229,7 +277,7 @@ public open class Evaluator <: Visitor<Value> {
             expr.block.traverse(this)
         }
         return VUnit
-        throw Lab1TodoException("While Expression Evaluation Not Implemented")
+        // throw Lab1TodoException("While Expression Evaluation Not Implemented")
     }
 
     public open override func visit(call: CallExpr): Value {

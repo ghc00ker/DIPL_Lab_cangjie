@@ -43,6 +43,13 @@ public class Environment<K, V> where K <: Hashable & Equatable<K> & ToString {
         }
     }
 
+    public func set(key: K, value: V): Unit {
+        if (getGlobal(key).isNone()){
+            throw Exception("Key ${key} not fund in the environment")
+        }
+        elements_.replace(key, value)
+    }
+
     public mut prop enclosing: ?Environment<K, V> {
         get() {
             enclosing_
