@@ -206,6 +206,16 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(expr: WhileExpr): Value {
+        let condition = expr.condition.traverse(this)
+        while (match (condition) {
+            case VBoolean(true) => true
+            case VBoolean(false) => false
+            case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.WHILE_TYPE_MISMATCH,
+                    "${condition} is not a boolean", expr)
+        }){
+            expr.block.traverse(this)
+        }
+        return VUnit
         throw Lab1TodoException("While Expression Evaluation Not Implemented")
     }
 
