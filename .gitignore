@@ -9,3 +9,4 @@ testcode*.txt
 !cjpm.toml
 log.txt
 node_modules
+myRef

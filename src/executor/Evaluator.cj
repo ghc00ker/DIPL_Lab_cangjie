@@ -19,15 +19,26 @@ class Lab1TodoException <: Exception {
  *
  * You may need to modify the member variables and/or generic parameters of the Evaluator class.
  */
+class BreakException <: Exception {
+    public init() {
+        super("break")
+    }
+}
+
+class ContinueException <: Exception {
+    public init() {
+        super("continue")
+    }
+}
 public open class Evaluator <: Visitor<Value> {
     // How do you get and set the context when executing an expression?
     // You might need to add some member variables to do this.
     //
     // private let context = ...
     private var scope_ = Environment<String, (TokenKind, TokenKind, ?Value)>() // keyword, type, value
-    
+    private var whileDepth = 0
     public open override func visit(_: Program): Value {
-        println("enter program")
+        // println("enter program")
         throw UnsupportedException("Unimplemented method for Visitor : Program")
     }
 
@@ -59,11 +70,15 @@ public open class Evaluator <: Visitor<Value> {
                         "cannot mul left = ${left}, right = ${right}", expr)
                 }
                 case TokenKind.DIV => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) where b == 0 => throw CjcjRuntimeErrorWithLocation(ErrorCode.DIV_BY_ZERO,
+                        "division by zero", expr)
                     case (VInteger(a), VInteger(b)) => Value.from(a / b)
                     case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.DIV_TYPE_MISMATCH,
                         "cannot div left = ${left}, right = ${right}", expr)
                 }
                 case TokenKind.MOD => match ((left, right)) {
+                    case (VInteger(a), VInteger(b)) where b == 0 => throw CjcjRuntimeErrorWithLocation(ErrorCode.MOD_BY_ZERO,
+                        "modulo by zero", expr)
                     case (VInteger(a), VInteger(b)) => Value.from(a % b)
                     case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.MOD_TYPE_MISMATCH,
                         "cannot mod left = ${left}, right = ${right}", expr)
@@ -134,6 +149,12 @@ public open class Evaluator <: Visitor<Value> {
             match (e.message) {
                 case "add" => throw CjcjRuntimeErrorWithLocation(ErrorCode.ADD_OVERFLOW,
                     "overflow add: left = ${left}, right = ${right}", expr)
+                case "sub" => throw CjcjRuntimeErrorWithLocation(ErrorCode.SUB_OVERFLOW,
+                    "overflow sub: left = ${left}, right = ${right}", expr)
+                case "mul" => throw CjcjRuntimeErrorWithLocation(ErrorCode.MUL_OVERFLOW,
+                    "overflow mul: left = ${left}, right = ${right}", expr)
+                case "pow" => throw CjcjRuntimeErrorWithLocation(ErrorCode.EXP_OVERFLOW,
+                    "overflow exp: left = ${left}, right = ${right}", expr)
                 case _ => throw Lab1TodoException("You need to handle overflow of ${e.message}")
             }
         }
@@ -150,27 +171,29 @@ public open class Evaluator <: Visitor<Value> {
                         "cannot neg right = ${right}", expr)
                 }
                 case TokenKind.NOT => match(right){
-                    case VInteger(a) => Value.from(!a)
+                    case VBoolean(a) => Value.from(!a)
                     case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.NOT_TYPE_MISMATCH,
-                        "cannot neg right = ${right}", expr)
+                        "cannot not right = ${right}", expr)
                 }
                 case _ => throw Lab1TodoException("Unimplemented Unary Operator `${expr.oper.kind}`")
             }
-        } catch (e:Lab1TodoException){
-            throw Lab1TodoException("Unary Expression Evaluation Not Implemented")
+        } catch (e: OverflowException) {
+            match (e.message) {
+                case "neg" => throw CjcjRuntimeErrorWithLocation(ErrorCode.NEG_OVERFLOW,
+                    "overflow neg: right = ${right}", expr)
+                case _ => throw Lab1TodoException("You need to handle overflow of ${e.message}")
+            }
         }
-        //??
     }
 
     public open override func visit(par: ParenExpr): Value {
         // println("enter paren")
         let expr = par.parenthesizedExpr
         return expr.traverse(this)
-        // throw Lab1TodoException("Parenthesized Expression Evaluation Not Implemented")
     }
 
     public open override func visit(lit: LitConstExpr): Value {
-        println("enter litconst")
+        // println("enter litconst")
         match (lit.literal.kind) {
             case TokenKind.INTEGER_LITERAL => Value.from(Int64.parse(lit.literal.value))
             case TokenKind.BOOL_LITERAL => Value.from(Bool.parse(lit.literal.value))
@@ -218,8 +241,6 @@ public open class Evaluator <: Visitor<Value> {
         } else {
             throw CjcjRuntimeErrorWithLocation(ErrorCode.UNDEFINED_VAR, "assign left ${nameLeft} is not defined", expr)
         }
-        // let leftName = left.
-        throw Lab1TodoException("Assignment Expression Evaluation Not Implemented")
     }
 
     public open override func visit(ref: RefExpr): Value {
@@ -236,11 +257,10 @@ public open class Evaluator <: Visitor<Value> {
         } else {
                 throw CjcjRuntimeErrorWithLocation(ErrorCode.UNDEFINED_VAR, "cannot ref ${name}because it is not defined", ref)
         }
-        throw Lab1TodoException("Reference Expression Evaluation Not Implemented")
     }
 
     public open override func visit(block: Block): Value {
-        println("enter block")
+        // println("enter block")
         scope_ = Environment<String, (TokenKind, TokenKind, ?Value)>(scope_)
         var ret = Value.VUnit
         for (stmt in block.nodes.iterator()) {
@@ -248,7 +268,7 @@ public open class Evaluator <: Visitor<Value> {
         }
         if (let Some(parent) <- scope_.enclosing) {
             scope_ = parent
-            println("exit scope")
+            // println("exit scope")
         }
         return ret
     }
@@ -260,25 +280,35 @@ public open class Evaluator <: Visitor<Value> {
         // let elseBranch = expr.elseBranch.traverse(this)
 
         match (condition){
-            case VBoolean(true) => println("enter true branch"); return expr.ifBlock.traverse(this)
-            case VBoolean(false) => println("enter false branch"); return expr.elseBranch.traverse(this)
+            case VBoolean(true) => return expr.ifBlock.traverse(this)
+            case VBoolean(false) => return expr.elseBranch.traverse(this)
             case _ => throw CjcjRuntimeErrorWithLocation(ErrorCode.IF_TYPE_MISMATCH,"${condition} is not a boolean", expr)
         }
 
     }
 
     public open override func visit(expr: WhileExpr): Value {
-        println("enter while")
-        while (true){
-            match (expr.condition.traverse(this)) {
-            case VBoolean(true) => expr.block.traverse(this)
-            case VBoolean(false) => break
-            case c => throw CjcjRuntimeErrorWithLocation(ErrorCode.WHILE_TYPE_MISMATCH,
-                    "${c} is not a boolean", expr)
+        // println("enter while")
+        whileDepth++
+        try {
+            while (true){
+                try {
+                    match (expr.condition.traverse(this)) {
+                    case VBoolean(true) => expr.block.traverse(this)
+                    case VBoolean(false) => break
+                    case c => throw CjcjRuntimeErrorWithLocation(ErrorCode.WHILE_TYPE_MISMATCH,
+                            "${c} is not a boolean", expr)
+                    }
+                } catch (e: ContinueException){
+                    continue
+                }
             }
+        } catch (e:BreakException) {
+        } finally {
+            whileDepth--
         }
+
         return VUnit
-        // throw Lab1TodoException("While Expression Evaluation Not Implemented")
     }
 
     public open override func visit(call: CallExpr): Value {
@@ -290,6 +320,20 @@ public open class Evaluator <: Visitor<Value> {
     }
 
     public open override func visit(jmp: JumpExpr): Value {
+        let name: TokenKind = jmp.keyword.kind
+        match (name){
+            case TokenKind.BREAK => 
+                if (whileDepth <= 0){
+                    throw CjcjRuntimeErrorWithLocation(ErrorCode.BREAK_OUTSIDE_LOOP, "break error", jmp)
+                }
+                throw BreakException()
+            case TokenKind.CONTINUE => 
+                if (whileDepth <= 0){
+                    throw CjcjRuntimeErrorWithLocation(ErrorCode.CONTINUE_OUTSIDE_LOOP, "continue error", jmp)
+                }
+                throw ContinueException()
+            case _ => throw Lab1TodoException("unknown jumpexpr kind")
+        }
         throw Lab1TodoException("Jump Expression Evaluation Not Implemented")
     }
 

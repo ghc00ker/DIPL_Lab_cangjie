@@ -7,7 +7,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
 ## TRANSLATION UNIT
 
     translationUnit
-        : end* (topLevelObject (end+ topLevelObject?)*)? 
+        : end* (topLevelObject (end+ topLevelObject?)*)?
         (end+ mainDefinition)? NL* (topLevelObject (end+ topLevelObject?)*)? EOF
         ;
 
@@ -15,7 +15,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
         : NL | SEMI
         ;
 
---------------------------------------------------------------------------------
+---
 
 ## TOP-LEVEL DEFINITION
 
@@ -26,7 +26,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
     | interfaceDefinition
     ;
 
---------------------------------------------------------------------------------
+---
 
 ## CLASS DEFINITION
 
@@ -81,7 +81,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
         : identifier
         ;
 
---------------------------------------------------------------------------------
+---
 
 ## INTERFACE DEFINITION
 
@@ -99,7 +99,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
         : (functionDefinition) end*
         ;
 
---------------------------------------------------------------------------------
+---
 
 ## FUNCTION DEFINITION
 
@@ -112,7 +112,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
         ;
 
     functionParameters
-        : (LPAREN (NL* unnamedParameterList)? 
+        : (LPAREN (NL* unnamedParameterList)?
             NL* RPAREN NL*)
         ;
 
@@ -124,25 +124,25 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
         : (identifier | WILDCARD) NL* COLON NL* type
         ;
 
---------------------------------------------------------------------------------
+---
 
 ## VARIABLE DEFINITION
 
-    variableDeclaration
+variableDeclaration
         : (LET | VAR | CONST) NL* patternsMaybeIrrefutable
             ( (NL* COLON NL* type)? (NL* ASSIGN NL* expression) | (NL* COLON NL* type) )
         ;
---------------------------------------------------------------------------------
+---------
 
 ## MAIN ENTRY DEFINITION
 
-    mainDefinition
+mainDefinition
         : MAIN
         NL* functionParameters
         (NL* COLON NL* type)?
         NL* block
         ;
---------------------------------------------------------------------------------
+---------
 
 ## TYPE
 
@@ -180,7 +180,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
         | FLOAT64
         ;
 
---------------------------------------------------------------------------------
+---
 
 ## EXPRESSION
 
@@ -276,7 +276,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
     atomicExpression
         : literalConstant
         | identifier
-        | unitLiteral <!-- It's already in literal constant lol -->
+        | unitLiteral`<!-- It's already in literal constant lol -->`
         | ifExpression
         | loopExpression
         | jumpExpression
@@ -288,7 +288,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
         : IntegerLiteral
         | FloatLiteral
         | RuneLiteral
-        | ByteLiteral <!-- Does this even exist? -->
+        | ByteLiteral`<!-- Does this even exist? -->`
         | booleanLiteral
         | stringLiteral
         | unitLiteral
@@ -351,7 +351,7 @@ Look at [Symbols](https://docs.cangjie-lang.cn/en/docs/0.53.13/spec/source_en/Ch
     whileExpression
         : WHILE NL* LPAREN NL* expression NL* RPAREN NL* block
         ;
-    
+
     jumpExpression
         : RETURN (NL* expression)?
         | CONTINUE
