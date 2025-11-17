@@ -235,7 +235,7 @@ public open class Evaluator <: Visitor<Value> {
                 }
                 newValue = (leftValue[0], leftValue[1], newValueInline)
                 scope_.set(nameLeft, newValue)
-                println("${nameLeft} = ${newValue[2]}")
+                // println("${nameLeft} = ${newValue[2]}")
                 return VUnit
             }
         } else {
